@@ -11,16 +11,21 @@ import (
 
 const infoCommand = "mca-cli-op info"
 const informCommand = "mca-cli-op set-inform http://%s/inform; echo \"exit:\" $?" // %s allow for inform IP
+const connectedStatus = "Connected (http://%s/inform)"                            // status of a WAP using our inform URL
+
+// sshPort is the port WAPs listen on; tests override it
+var sshPort = "22"
 
 // checkConnected queries the WAP for it's connection status through the info command
-func checkConnected(ip, username, certfile string) (bool, error) {
+// and reports whether it is connected to informURL
+func checkConnected(ip, username, certfile, informURL string) (bool, error) {
 	if debug {
 		fmt.Println("Checking ", ip)
 	}
 	if debug {
 		fmt.Printf("ssh -i %s %s@%v\n", certfile, username, ip)
 	}
-	client, err := sshclient.DialWithKey(ip+":22", username, certfile)
+	client, err := sshclient.DialWithKey(ip+":"+sshPort, username, certfile)
 	if err != nil {
 		fmt.Println("dial error: ", err)
 		return false, err
@@ -38,7 +43,7 @@ func checkConnected(ip, username, certfile string) (bool, error) {
 		fmt.Println(ws)
 	}
 	if status, exists := ws["Status"]; exists {
-		if status != "Connected (http://10.0.3.202:30002/inform)" {
+		if status != fmt.Sprintf(connectedStatus, informURL) {
 			return false, nil
 		} else {
 			fmt.Printf("%s (%s) is %s\n", ws["Hostname"], ws["Model"], ws["Status"])
@@ -57,16 +62,17 @@ func checkConnected(ip, username, certfile string) (bool, error) {
 //
 // exit: 0
 func setInform(ip, username, certfile, informURL string) (bool, error) {
-	client, err := sshclient.DialWithKey(ip+":22", username, certfile)
+	client, err := sshclient.DialWithKey(ip+":"+sshPort, username, certfile)
 	if err != nil {
-		fmt.Println(err)
+		return false, err
 	}
 	defer client.Close()
 	i := fmt.Sprintf(informCommand, informURL)
 	out, err := client.Cmd(i).SmartOutput()
 	if err != nil {
 		// the 'out' is stderr output
-		fmt.Println(out)
+		fmt.Println(string(out))
+		return false, err
 	}
 	// the 'out' is stdout output
 	// fmt.Println(string(out))
