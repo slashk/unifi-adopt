@@ -17,11 +17,11 @@ Available Commands:
   version     Prints the current version
 
 Flags:
-  -c, --config string   config file (default "$HOME/.unifi-adopt")
-  -d, --debug           debug to see all network calls
-  -h, --help            help for unifi-adopt
-  -p, --pushover        send pushover messages on all actions
-  -t, --toggle          Help message for toggle
+  -c, --config string           config file (default "$HOME/.unifi-adopt")
+  -d, --debug[=true|false]      debug to see all network calls
+  -h, --help[=true|false]       help for unifi-adopt
+  -p, --pushover[=true|false]   send pushover messages on all actions
+  -t, --toggle[=true|false]     Help message for toggle
 
 Use "unifi-adopt [command] --help" for more information about a command.
 ```
@@ -29,5 +29,5 @@ Use "unifi-adopt [command] --help" for more information about a command.
 ### version
 
 ```bash
-1.2.0-SNAPSHOT-00c308e, commit 00c308e, built at 2025-07-06T18:00:40Z
+1.4.0, commit b5bf3d0, built at 2026-12-26T23:48:07Z
 ```
