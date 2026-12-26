@@ -10,8 +10,8 @@ import (
 )
 
 const infoCommand = "mca-cli-op info"
-const informCommand = "mca-cli-op set-inform http://%s/inform; echo \"exit:\" $?" // %s allow for inform IP
-const connectedStatus = "Connected (http://%s/inform)"                            // status of a WAP using our inform URL
+const informCommand = "mca-cli-op set-inform http://%s/inform" // %s allow for inform IP
+const connectedStatus = "Connected (http://%s/inform)"         // status of a WAP using our inform URL
 
 // sshPort is the port WAPs listen on; tests override it
 var sshPort = "22"
@@ -56,11 +56,11 @@ func checkConnected(ip, username, certfile, informURL string) (bool, error) {
 }
 
 // setInform sets the WAPs config to the informURL string provided
-// % ssh -i ~/.ssh/unifi kenpepple@10.0.1.63 'mca-cli-op set-inform http://10.0.3.202:30002/inform; echo "exit:" $?'
+// % ssh -i ~/.ssh/unifi kenpepple@10.0.1.63 'mca-cli-op set-inform http://10.0.3.202:30002/inform'
 //
 // Adoption request sent to 'http://10.0.3.202:30002/inform'.  Use the controller to complete the adopt process.
 //
-// exit: 0
+// The command's exit status is the result, so nothing may be run after it.
 func setInform(ip, username, certfile, informURL string) (bool, error) {
 	client, err := sshclient.DialWithKey(ip+":"+sshPort, username, certfile)
 	if err != nil {

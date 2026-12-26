@@ -29,9 +29,10 @@ Status:      %s
 // fakeWAP is an SSH server that answers the info command with status and
 // records the set-inform commands it receives.
 type fakeWAP struct {
-	status string
-	mu     sync.Mutex
-	inform []string
+	status     string
+	informExit uint32 // exit status of set-inform
+	mu         sync.Mutex
+	inform     []string
 }
 
 func (f *fakeWAP) informs() []string {
@@ -105,14 +106,16 @@ func (f *fakeWAP) serve(conn net.Conn, config *ssh.ServerConfig) {
 			var exec struct{ Command string }
 			ssh.Unmarshal(req.Payload, &exec)
 			req.Reply(true, nil)
+			var exit uint32
 			if strings.Contains(exec.Command, "set-inform") {
+				exit = f.informExit
 				f.mu.Lock()
 				f.inform = append(f.inform, exec.Command)
 				f.mu.Unlock()
 			} else {
 				fmt.Fprintf(ch, testInfo, f.status)
 			}
-			ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{0}))
+			ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{exit}))
 			ch.Close()
 		}
 	}
@@ -136,7 +139,7 @@ func TestCheckWAPsSetsInform(t *testing.T) {
 				t.Error("expected success")
 			}
 			got := f.informs()
-			if len(got) != 1 || !strings.Contains(got[0], "set-inform http://192.0.2.10:8080/inform;") {
+			if len(got) != 1 || strings.TrimSpace(got[0]) != "mca-cli-op set-inform http://192.0.2.10:8080/inform" {
 				t.Errorf("unexpected set-inform commands: %q", got)
 			}
 		})
@@ -151,6 +154,17 @@ func TestCheckWAPsContinuesAfterFailure(t *testing.T) {
 	}
 	if got := f.informs(); len(got) != 1 {
 		t.Errorf("second WAP was not configured: %q", got)
+	}
+}
+
+func TestCheckWAPsSetInformFails(t *testing.T) {
+	f := startWAP(t, "Isolated")
+	f.informExit = 1
+	if checkWAPs([]string{"127.0.0.1"}) {
+		t.Error("expected the failed set-inform to be reported")
+	}
+	if got := f.informs(); len(got) != 1 {
+		t.Errorf("unexpected set-inform commands: %q", got)
 	}
 }
 
